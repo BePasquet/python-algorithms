@@ -28,7 +28,7 @@ class LRUCache[T]:
 
         return result
 
-    def __evict(self) -> None:
+    def _evict(self) -> None:
         node = self.list.pop_tail()
 
         if not node:
@@ -56,7 +56,7 @@ class LRUCache[T]:
             return
 
         if len(self.hash_table) >= self.max_size:
-            self.__evict()
+            self._evict()
 
         data: ListData[T] = {'key': key, 'value': value}
 

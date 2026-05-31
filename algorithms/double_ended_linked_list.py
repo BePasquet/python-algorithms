@@ -91,3 +91,37 @@ class DoubleEndedLinkedList[T]:
         node.prev = None
 
         self.head = node
+
+    def pop_index(self, index: int) -> DoubleEndedLinkedListNode[T]:
+        if index <= 0:
+            head = self.pop_head()
+
+            assert head
+
+            return head
+
+        if not self.head:
+            raise Exception(f"Range error list is empty")
+
+        current_node = self.head
+
+        for i in range(index):
+            if not current_node.next:
+                raise Exception(f"Range error index: {i} doesn't exist")
+
+            current_node = current_node.next
+
+        if not current_node.next:
+            tail = self.pop_tail()
+
+            assert tail
+
+            return tail
+
+        assert current_node.prev
+
+        current_node.prev.next = current_node.next
+
+        current_node.next.prev = current_node.prev
+
+        return current_node
