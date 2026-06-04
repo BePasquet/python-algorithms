@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, cast
 
 
 class RedBlackTreeNode[T]:
@@ -188,3 +188,125 @@ class RedBlackTree[T]:
         self._rebalance(node)
 
         self._root.color = 'black'
+
+    def _search(self, key: float) -> RedBlackTreeNode[T] | None:
+        current_node = self._root
+
+        while current_node:
+            if current_node.key == key:
+                return current_node
+
+            if key <= current_node.key:
+                current_node = current_node.left
+            else:
+                current_node = current_node.right
+
+        return None
+
+    def _replace_with_successor(self, node: RedBlackTreeNode[T]):
+        successor = node.right
+
+        if not successor:
+            raise Exception(
+                f"When replacing with successor there must be a right child"
+            )
+
+        if not successor.left:
+            node.key = successor.key
+            node.data = successor.data
+            node.right = successor.right
+
+            if successor.right:
+                successor.right.parent = node
+
+            return successor
+
+        while successor.left:
+            successor = successor.left
+
+        assert successor.parent
+
+        if successor.right:
+            successor.parent.left = successor.right
+            successor.right.parent = successor.parent
+        else:
+            successor.parent.left = None
+
+        successor.parent = None
+
+        node.key = successor.key
+
+        node.data = successor.data
+
+        return successor
+
+    def _rebalance_delete(self, node: RedBlackTreeNode[T]):
+        pass
+
+        # • Case A (the deleted node has no children): We simply remove the node
+        # from the tree, without the need for any further action.
+        # • Case B (the deleted node has only one child): We change the parent of the
+        # deleted node so that its child is no longer the deleted node, but instead
+        # the deleted node’s own child.
+        # • Case C (the deleted node has two children, and the successor node is the
+        # deleted node’s right child): We change the parent of the deleted node so
+        # that its child is no longer the deleted node, but instead the successor
+        # node. In this case, the successor node is the deleted node’s right child.
+        # • Case D (the deleted node has two children, and the successor node is not
+        # the deleted node’s right child): We take the successor node’s value and
+        # use that value to overwrite the deleted node’s value. We then delete the
+        # successor node from the tree in the following way: if the successor node
+        # has a right child, we modify the successor node’s parent so that its left
+        # child is now the successor node’s right child. If the successor node does
+        # not have a right child, then the successor node’s left child can simply
+        # point to None.
+
+    def delete(self, key: float) -> RedBlackTreeNode[T] | None:
+        node_to_delete = self._search(key)
+
+        if not node_to_delete:
+            return
+
+        node_to_fix: RedBlackTreeNode[T] | None = None
+
+        parent_from_node_to_fix: RedBlackTreeNode[T] | None = None
+
+        if node_to_delete.left and node_to_delete.right:
+            deleted_node = self._replace_with_successor(node_to_delete)
+
+            node_to_fix = deleted_node.right
+
+            parent_from_node_to_fix = deleted_node.parent
+
+            deleted_color = deleted_node.color
+        else:
+            deleted_color = node_to_delete.color
+
+            node_to_fix = node_to_delete.left or node_to_delete.right
+
+            parent_from_node_to_fix = node_to_delete.parent
+
+            if not node_to_delete.parent:
+                self._root = node_to_fix
+
+                if node_to_fix:
+                    node_to_fix.parent = None
+
+            else:
+                if node_to_delete.parent.left == node_to_delete:
+                    node_to_delete.parent.left = node_to_fix
+                else:
+                    node_to_delete.parent.right = node_to_fix
+
+            if node_to_fix:
+                node_to_fix.parent = node_to_delete.parent
+
+        if deleted_color == 'black':
+            if not node_to_fix:
+                phantom = RedBlackTreeNode(-1, cast(T, {}), 'black')
+                phantom.parent = parent_from_node_to_fix
+                node_to_fix = phantom
+
+            self._rebalance_delete(node_to_fix)
+
+        return node_to_delete
